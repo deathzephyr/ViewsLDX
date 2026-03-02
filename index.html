@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Views LDX - Sua Biblioteca</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --primary-light: #a78bfa;
+            --primary-glow: rgba(139, 92, 246, 0.4);
+            --bg-dark: #09090b;
+            --bg-card: #18181b;
+            --bg-glass: rgba(24, 24, 27, 0.7);
+            --text-main: #fafafa;
+            --text-muted: #71717a;
+            --border-color: #27272a;
+            --success: #22c55e;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+        body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; overflow-x: hidden; }
+
+        .bg-gradient {
+            position: fixed; top: 0; left: 0; right: 0; height: 100vh;
+            background: radial-gradient(circle at top right, rgba(139, 92, 246, 0.15), transparent 40%),
+                        radial-gradient(circle at bottom left, rgba(59, 130, 246, 0.1), transparent 40%);
+            z-index: -1; pointer-events: none;
+        }
+
+        /* --- Animações e Efeitos Visuais --- */
+        .clickable {
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.2s ease, border-color 0.2s ease;
+            user-select: none;
+        }
+
+        /* Efeito visual de "Pressionar" */
+        .clickable:active {
+            transform: scale(0.97);
+            filter: brightness(0.9);
+        }
+
+        /* --- Header --- */
+        header {
+            padding: 20px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 1000;
+            background: var(--bg-dark);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; cursor: pointer; }
+
+        .logo-icon {
+            background: linear-gradient(135deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3);
+            background-size: 400% 400%; animation: gradientMove 3s ease infinite;
+            width: 42px; height: 42px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; color: white;
+            box-shadow: 0 4px 15px rgba(255, 0, 128, 0.4);
+        }
+
+        /* Título Atualizado: Views LDX */
+        .logo-text {
+            font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3, #ff0000);
+            background-size: 300% 100%;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; color: #fff;
+            animation: gradientMoveText 5s linear infinite;
+        }
+
+        @keyframes gradientMove { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes gradientMoveText { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+
+        .header-right { display: flex; align-items: center; gap: 15px; }
+        
+        .settings-btn {
+            background: transparent; border: 1px solid var(--border-color); color: var(--text-muted);
+            width: 42px; height: 42px; border-radius: 10px; cursor: pointer; font-size: 1.1rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .settings-btn:hover { color: var(--text-main); border-color: var(--primary); background: rgba(255,255,255,0.05); }
+
+        .search-container { position: relative; width: 300px; }
+        .search-input {
+            width: 100%; padding: 12px 20px 12px 45px; border-radius: 12px;
+            border: 1px solid var(--border-color); background: rgba(0,0,0,0.4); color: white;
+            outline: none; transition: all 0.3s;
+        }
+        .search-input:focus { border-color: var(--primary); background: rgba(0,0,0,0.6); box-shadow: 0 0 0 4px var(--primary-glow); }
+        .search-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+
+        .search-results {
+            position: absolute; top: 60px; left: 0; width: 100%;
+            background: var(--bg-card); border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5); max-height: 400px;
+            overflow-y: auto; display: none; z-index: 1002; border: 1px solid var(--border-color);
+        }
+        .search-result-item { padding: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: 0.2s; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .search-result-item:hover { background: rgba(255,255,255,0.05); }
+        .search-result-item img { width: 35px; height: 50px; object-fit: cover; border-radius: 4px; }
+
+        /* --- Main Content --- */
+        main { padding: 30px 40px 50px; }
+        
+        .section-title {
+            font-size: 1.2rem; font-weight: 700; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 1px; margin-bottom: 25px;
+        }
+
+        /* --- Grid & Cards --- */
+        .series-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 25px; }
+        
+        .card {
+            position: relative; border-radius: 12px; overflow: hidden; cursor: pointer;
+            background: var(--bg-card); transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: 1px solid transparent; animation: fadeInUp 0.5s ease forwards; opacity: 0;
+        }
+        
+        .card:hover { transform: translateY(-8px); box-shadow: 0 15px 30px rgba(0,0,0,0.4); border-color: var(--primary); }
+
+        .card::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
+            opacity: 0; transition: opacity 0.3s; pointer-events: none;
+        }
+        .card:hover::after { opacity: 1; }
+        .card-image { width: 100%; height: 240px; object-fit: cover; display: block; background: #2d2d3a; }
+        .card-overlay { position: absolute; bottom: 0; left: 0; width: 100%; background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, transparent 100%); padding: 50px 12px 12px; }
+        .card-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .card-meta { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px; }
+        .progress-container { width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.5s ease; }
+        
+        .card-delete {
+            position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6);
+            border: none; color: white; width: 30px; height: 30px; border-radius: 8px;
+            cursor: pointer; opacity: 0; transition: 0.2s; display: flex; align-items: center; justify-content: center;
+        }
+        .card:hover .card-delete { opacity: 1; }
+        .card-delete:hover { background: var(--danger); }
+
+        /* --- Modals --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(8px);
+            display: none; justify-content: center; align-items: center;
+            z-index: 2000; opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-content {
+            background: var(--bg-card); width: 90%; max-width: 800px; max-height: 90vh;
+            border-radius: 16px; overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,0.5);
+            transform: scale(0.9); transition: transform 0.3s ease;
+            display: flex; flex-direction: column; border: 1px solid var(--border-color);
+        }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        .modal-header { padding: 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .modal-title { font-size: 1.6rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .close-btn {
+            background: rgba(255,255,255,0.1); border: none; color: var(--text-main);
+            width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 1.2rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .close-btn:hover { background: var(--danger); }
+        .modal-body { padding: 24px; overflow-y: auto; flex: 1; }
+
+        /* --- Settings Menu Styles --- */
+        .settings-menu-list { display: flex; flex-direction: column; gap: 10px; }
+        .menu-item {
+            display: flex; align-items: center; gap: 15px; padding: 16px;
+            background: rgba(255,255,255,0.03); border: 1px solid var(--border-color);
+            border-radius: 10px; cursor: pointer;
+        }
+        .menu-item:hover {
+            background: rgba(139, 92, 246, 0.15); border-color: var(--primary);
+            transform: translateX(5px);
+        }
+        
+        .menu-item i { font-size: 1.2rem; width: 30px; text-align: center; color: var(--primary); }
+        .menu-item-text h4 { font-size: 1rem; font-weight: 600; }
+        .menu-item-text p { font-size: 0.8rem; color: var(--text-muted); }
+
+        /* Botão Voltar Destacado */
+        .back-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            padding: 10px 18px;
+            border-radius: 20px;
+            color: var(--text-main);
+            cursor: pointer; margin-bottom: 20px; font-size: 0.9rem; font-weight: 500;
+        }
+        .back-btn:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--primary); color: var(--primary); }
+
+        /* Forms & Utilities */
+        .form-group { margin-bottom: 15px; }
+        .form-label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 0.95rem; }
+        .form-input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.3); color: white; outline: none; transition: 0.2s; }
+        .form-input:focus { border-color: var(--primary); }
+        
+        .image-upload-area { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px dashed var(--border-color); border-radius: 8px; padding: 20px; cursor: pointer; transition: 0.2s; text-align: center; background: rgba(0,0,0,0.1); }
+        .image-upload-area:hover { border-color: var(--primary); background: rgba(139, 92, 246, 0.05); }
+        .image-upload-area:active { transform: scale(0.98); }
+        
+        .image-preview { width: 100px; height: 150px; object-fit: cover; border-radius: 6px; margin-bottom: 10px; display: none; }
+        .season-inputs-container { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+        .season-input-row { display: flex; gap: 10px; align-items: center; }
+        .season-input-row input { flex: 1; }
+        
+        .btn {
+            padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+            cursor: pointer; border: none; margin-right: 10px; margin-bottom: 10px;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .btn:active { transform: scale(0.95); filter: brightness(0.8); }
+        
+        .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 10px var(--primary-glow); }
+        .btn-primary:hover { background: var(--primary-light); }
+        .btn-secondary { background: var(--border-color); color: var(--text-main); }
+        .btn-secondary:hover { background: #3f3f46; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-small { padding: 8px 16px; font-size: 0.8rem; }
+        
+        .hidden { display: none !important; }
+        input[type="file"] { display: none; }
+
+        /* --- Specific Components --- */
+        .stats-container { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; }
+        .stat-card { background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; text-align: center; flex: 1; min-width: 120px; }
+        .stat-card i { font-size: 1.5rem; color: var(--primary); margin-bottom: 10px; }
+        .stat-card .value { font-size: 1.8rem; font-weight: 800; color: var(--text-main); }
+        .stat-card .label { font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; }
+
+        .sort-options-list { display: flex; flex-direction: column; gap: 10px; }
+        .sort-option {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 14px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color);
+            border-radius: 8px; cursor: pointer;
+        }
+        .sort-option:hover { border-color: var(--primary); }
+        .sort-option.active { background: rgba(139, 92, 246, 0.15); border-color: var(--primary); }
+        .sort-option i.check { color: var(--success); display: none; }
+        .sort-option.active i.check { display: block; }
+
+        /* Episodes */
+        .season-group { margin-bottom: 25px; }
+        .season-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .season-title { color: var(--primary); font-weight: 700; font-size: 1.1rem; }
+        .btn-season {
+            background: transparent; border: 1px solid var(--border-color); color: var(--text-muted);
+            padding: 6px 14px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;
+        }
+        .btn-season:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        
+        .episode-row {
+            display: flex; align-items: center; padding: 14px; border-radius: 8px;
+            margin-bottom: 5px; background: rgba(255,255,255,0.02); cursor: pointer;
+        }
+        .episode-row:hover { background: rgba(139, 92, 246, 0.1); transform: translateX(5px); }
+        
+        .checkbox-visual {
+            width: 22px; height: 22px; margin-right: 15px; border: 2px solid var(--border-color);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; flex-shrink: 0;
+        }
+        .checkbox-visual.watched { background: var(--success); border-color: var(--success); transform: scale(1.1); }
+        .checkbox-visual i { color: white; font-size: 0.7rem; opacity: 0; transition: 0.2s; }
+        .checkbox-visual.watched i { opacity: 1; }
+        .episode-row.watched-row .episode-name { color: var(--text-muted); text-decoration: line-through; }
+        .episode-info { flex: 1; }
+        .episode-name { font-weight: 500; margin-bottom: 2px; transition: 0.2s; }
+        .episode-number { font-size: 0.8rem; color: var(--text-muted); }
+
+        /* Text Content for Terms */
+        .text-content p { margin-bottom: 15px; line-height: 1.6; color: var(--text-muted); }
+
+        #toast-container { position: fixed; bottom: 30px; right: 30px; z-index: 5000; display: flex; flex-direction: column; gap: 10px; }
+        .toast {
+            background: var(--bg-card); color: white; padding: 14px 24px; border-radius: 8px;
+            border-left: 4px solid var(--primary); box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease forwards; display: flex; align-items: center; gap: 12px;
+            font-weight: 500; border: 1px solid var(--border-color);
+        }
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeInUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        @media (max-width: 768px) {
+            header { padding: 15px 20px; flex-direction: column; gap: 15px; }
+            .header-right { width: 100%; }
+            .search-container { width: 100%; }
+            main { padding: 20px; }
+            .series-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-gradient"></div>
+    <div id="toast-container"></div>
+
+    <header>
+        <div class="header-left">
+            <div class="logo clickable" onclick="window.location.reload()">
+                <div class="logo-icon"><i class="fas fa-play"></i></div>
+                <!-- Título Alterado -->
+                <div class="logo-text">Views LDX</div>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <div class="search-container">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-input" id="searchInput" placeholder="Buscar série...">
+                <div id="searchResults" class="search-results"></div>
+            </div>
+            <button class="settings-btn clickable" onclick="openSettings()"><i class="fas fa-cog"></i></button>
+        </div>
+    </header>
+
+    <main>
+        <div class="section-title">Minha Biblioteca</div>
+        <div id="seriesGrid" class="series-grid"></div>
+        
+        <div id="emptyState" style="text-align:center; margin-top:80px; color:var(--text-muted); display:none;">
+            <i class="fas fa-film" style="font-size:4rem; margin-bottom:20px; opacity:0.3;"></i>
+            <h2 style="font-size:1.2rem;">Biblioteca Vazia</h2>
+            <p style="font-size:0.9rem; margin-top:5px;">Busque uma série acima ou crie uma personalizada nas configurações.</p>
+        </div>
+    </main>
+
+    <!-- Modal de Episódios -->
+    <div id="modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle"></h2>
+                <button class="close-btn clickable" onclick="closeModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="episodesList"></div>
+        </div>
+    </div>
+
+    <!-- Modal de Configurações -->
+    <div id="settingsModal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 550px;">
+            <div class="modal-header">
+                <h2 class="modal-title"><i class="fas fa-cog"></i> Configurações</h2>
+                <button class="close-btn clickable" onclick="closeSettings()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                
+                <!-- Menu Principal -->
+                <div id="settingsMainMenu">
+                    <div class="settings-menu-list">
+                        <div class="menu-item clickable" onclick="showSection('add')">
+                            <i class="fas fa-plus-circle"></i>
+                            <div class="menu-item-text">
+                                <h4>Adicionar Série</h4>
+                                <p>Crie uma série personalizada manualmente</p>
+                            </div>
+                        </div>
+                        <div class="menu-item clickable" onclick="showSection('stats')">
+                            <i class="fas fa-chart-bar"></i>
+                            <div class="menu-item-text">
+                                <h4>Estatísticas</h4>
+                                <p>Veja séries, episódios e tempo assistido</p>
+                            </div>
+                        </div>
+                        <div class="menu-item clickable" onclick="showSection('organize')">
+                            <i class="fas fa-sort-amount-down"></i>
+                            <div class="menu-item-text">
+                                <h4>Organizar Biblioteca</h4>
+                                <p>Altere a ordem das séries e filmes</p>
+                            </div>
+                        </div>
+                        <div class="menu-item clickable" onclick="showSection('backup')">
+                            <i class="fas fa-exchange-alt"></i>
+                            <div class="menu-item-text">
+                                <h4>Importar / Exportar</h4>
+                                <p>Faça backup ou restaure seus dados</p>
+                            </div>
+                        </div>
+                        <div class="menu-item clickable" onclick="showSection('about')">
+                            <i class="fas fa-info-circle"></i>
+                            <div class="menu-item-text">
+                                <h4>Sobre</h4>
+                                <p>Informações sobre o aplicativo</p>
+                            </div>
+                        </div>
+                        <div class="menu-item clickable" onclick="showSection('terms')">
+                            <i class="fas fa-file-contract"></i>
+                            <div class="menu-item-text">
+                                <h4>Termos e Condições</h4>
+                                <p>Leia os termos de uso do aplicativo</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção: Adicionar Série -->
+                <div id="sectionAdd" class="hidden">
+                    <button class="back-btn clickable" onclick="showSection('menu')"><i class="fas fa-arrow-left"></i> Voltar</button>
+                    <div class="form-group">
+                        <label class="form-label">Nome da Série</label>
+                        <input type="text" id="customName" class="form-input" placeholder="Adicionar Nome...">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Imagem (Clique para carregar)</label>
+                        <label for="imageUpload" class="image-upload-area clickable">
+                            <img id="imagePreview" class="image-preview" src="" alt="Preview">
+                            <div id="uploadPlaceholder">
+                                <i class="fas fa-cloud-upload-alt" style="font-size: 1.5rem; color: var(--text-muted); margin-bottom: 5px;"></i>
+                                <p style="color: var(--text-muted); font-size: 0.9rem;">Clique para selecionar do celular ou PC</p>
+                            </div>
+                        </label>
+                        <input type="file" id="imageUpload" accept="image/*" onchange="handleImageUpload(event)">
+                        <input type="hidden" id="customImageBase64">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Temporadas e Episódios</label>
+                        <div id="seasonInputsContainer" class="season-inputs-container"></div>
+                        <button class="btn btn-secondary btn-small clickable" style="margin-top:10px;" onclick="addSeasonInput()">
+                            <i class="fas fa-plus"></i> Adicionar Temporada
+                        </button>
+                    </div>
+                    <button class="btn btn-primary clickable" onclick="saveCustomShow()">
+                        <i class="fas fa-save"></i> Salvar Série
+                    </button>
+                </div>
+
+                <div id="sectionStats" class="hidden">
+                    <button class="back-btn clickable" onclick="showSection('menu')"><i class="fas fa-arrow-left"></i> Voltar</button>
+                    <div class="stats-container">
+                        <div class="stat-card">
+                            <i class="fas fa-film"></i>
+                            <div class="value" id="statSeries">0</div>
+                            <div class="label">Séries</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-tv"></i>
+                            <div class="value" id="statEpisodes">0</div>
+                            <div class="label">Episódios</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-clock"></i>
+                            <div class="value" id="statTime">0h</div>
+                            <div class="label">Assistido</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sectionOrganize" class="hidden">
+                    <button class="back-btn clickable" onclick="showSection('menu')"><i class="fas fa-arrow-left"></i> Voltar</button>
+                    <h3 style="margin-bottom: 15px;">Ordenar por:</h3>
+                    <div class="sort-options-list">
+                        <div class="sort-option clickable" id="sort-az" onclick="setSortOrder('name')">
+                            <span>Nome (A-Z)</span>
+                            <i class="fas fa-check check"></i>
+                        </div>
+                        <div class="sort-option clickable" id="sort-progress" onclick="setSortOrder('progress')">
+                            <span>Progresso</span>
+                            <i class="fas fa-check check"></i>
+                        </div>
+                        <div class="sort-option clickable" id="sort-recent" onclick="setSortOrder('recent')">
+                            <span>Adicionados Recentemente</span>
+                            <i class="fas fa-check check"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sectionBackup" class="hidden">
+                    <button class="back-btn clickable" onclick="showSection('menu')"><i class="fas fa-arrow-left"></i> Voltar</button>
+                    <div style="margin-bottom: 20px;">
+                        <h4 style="margin-bottom: 10px;">Exportar Dados</h4>
+                        <button class="btn btn-secondary clickable" onclick="exportData()">
+                            <i class="fas fa-download" style="margin-right: 8px;"></i> Baixar Backup
+                        </button>
+                    </div>
+                    <div>
+                        <h4 style="margin-bottom: 10px;">Importar Dados</h4>
+                        <label class="btn btn-secondary clickable" for="importFile">
+                            <i class="fas fa-upload" style="margin-right: 8px;"></i> Selecionar Arquivo
+                        </label>
+                        <input type="file" id="importFile" accept=".json" onchange="importData(event)">
+                    </div>
+                </div>
+
+                <div id="sectionAbout" class="hidden">
+                    <button class="back-btn clickable" onclick="showSection('menu')"><i class="fas fa-arrow-left"></i> Voltar</button>
+                    <div style="text-align: center; padding: 10px 0;">
+                        <div style="font-size: 3rem; background: linear-gradient(to right, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: gradientMoveText 5s linear infinite;">
+                            <i class="fas fa-tv"></i>
+                        </div>
+                        <!-- Nome no Sobre Atualizado -->
+                        <h3 style="margin: 15px 0; font-size: 1.5rem;">Views LDX</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
+                            O melhor local para organizar suas séries favoritas.<br>
+                            Marque episódios, acompanhe seu progresso e personalize sua biblioteca.
+                        </p>
+                        <div style="margin-top: 20px; font-size: 0.8rem; color: var(--text-muted);">
+                            Versão 3.6 | Dados salvos localmente.
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sectionTerms" class="hidden">
+                    <button class="back-btn clickable" onclick="showSection('menu')"><i class="fas fa-arrow-left"></i> Voltar</button>
+                    <h3 style="margin-bottom: 20px;">Termos e Condições</h3>
+                    <div class="text-content">
+                        <p><strong>1. Armazenamento Local:</strong> Este aplicativo funciona inteiramente no seu navegador. Todas as informações, incluindo nomes de séries, imagens carregadas e progresso, são salvas no armazenamento local (Local Storage) do seu dispositivo. Nenhum dado é enviado para servidores externos.</p>
+                        <p><strong>2. Privacidade:</strong> Respeitamos sua privacidade. Como os dados não saem do seu dispositivo, não coletamos, vendemos ou compartilhamos suas informações pessoais ou hábitos de visualização.</p>
+                        <p><strong>3. Perda de Dados:</strong> Como os dados dependem do navegador, limpar o cache, os cookies ou o armazenamento local do navegador resultará na perda permanente da sua biblioteca. Recomendamos fortemente o uso frequente da função "Exportar Backup" para salvar seus dados em um arquivo seguro.</p>
+                        <p><strong>4. Direitos Autorais:</strong> As informações das séries buscadas através da API TVMaze pertencem aos seus respectivos detentores de direitos autorais. Este aplicativo é uma ferramenta de organização pessoal e não possui os direitos das séries exibidas.</p>
+                        <p><strong>5. Uso da API:</strong> A funcionalidade de busca utiliza a API pública TVMaze. A disponibilidade dessa busca depende de serviços de terceiros e pode sofrer alterações ou interrupções.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Estado e Inicialização ---
+        let mySeries = JSON.parse(localStorage.getItem('ldxStreamDB')) || [];
+        let currentSort = localStorage.getItem('ldxSortOrder') || 'name';
+        
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+        const seriesGrid = document.getElementById('seriesGrid');
+        const modal = document.getElementById('modal');
+        const settingsModal = document.getElementById('settingsModal');
+        const emptyState = document.getElementById('emptyState');
+
+        initSortButtons();
+        updateStats();
+        sortLibrary(currentSort, false); 
+        renderMySeries();
+        resetCustomForm();
+
+        // --- Navegação ---
+        function openSettings() {
+            settingsModal.classList.add('active');
+            updateStats(); 
+            showSection('menu'); 
+        }
+        function closeSettings() { settingsModal.classList.remove('active'); }
+
+        function showSection(sectionName) {
+            document.getElementById('settingsMainMenu').classList.add('hidden');
+            ['stats', 'organize', 'add', 'backup', 'about', 'terms'].forEach(id => {
+                document.getElementById(`section${id.charAt(0).toUpperCase() + id.slice(1)}`).classList.add('hidden');
+            });
+
+            if(sectionName === 'menu') document.getElementById('settingsMainMenu').classList.remove('hidden');
+            else {
+                const target = `section${sectionName.charAt(0).toUpperCase() + sectionName.slice(1)}`;
+                document.getElementById(target).classList.remove('hidden');
+                if(sectionName === 'add' && document.getElementById('seasonInputsContainer').children.length === 0) addSeasonInput();
+            }
+        }
+
+        // --- Ordenação ---
+        function initSortButtons() {
+            ['az', 'progress', 'recent'].forEach(type => {
+                const btn = document.getElementById(`sort-${type}`);
+                if(btn) btn.classList.toggle('active', currentSort === type);
+            });
+        }
+
+        function setSortOrder(type) {
+            currentSort = type;
+            localStorage.setItem('ldxSortOrder', type);
+            initSortButtons(); 
+            sortLibrary(type, true);
+            renderMySeries();
+        }
+
+        function sortLibrary(type, save = true) {
+            if (type === 'name') {
+                mySeries.sort((a, b) => a.name.localeCompare(b.name));
+            } else if (type === 'progress') {
+                mySeries.sort((a, b) => {
+                    const aTotal = Object.keys(a.watched).length || 1;
+                    const bTotal = Object.keys(b.watched).length || 1;
+                    const aCount = Object.values(a.watched).filter(v=>v).length;
+                    const bCount = Object.values(b.watched).filter(v=>v).length;
+                    return (bCount/bTotal) - (aCount/aTotal);
+                });
+            } else if (type === 'recent') {
+                mySeries.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+            }
+            if(save) saveData();
+        }
+
+        // --- Imagem ---
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const maxWidth = 300;
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > maxWidth) { height *= maxWidth / width; width = maxWidth; }
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    document.getElementById('imagePreview').src = resizedDataUrl;
+                    document.getElementById('imagePreview').style.display = 'block';
+                    document.getElementById('uploadPlaceholder').style.display = 'none';
+                    document.getElementById('customImageBase64').value = resizedDataUrl;
+                }
+            }
+            reader.readAsDataURL(file);
+        }
+
+        // --- Formulário ---
+        function addSeasonInput() {
+            const container = document.getElementById('seasonInputsContainer');
+            const seasonCount = container.children.length + 1;
+            const div = document.createElement('div');
+            div.className = 'season-input-row';
+            div.innerHTML = `
+                <span style="width:100px; color:var(--text-muted);">Temp ${seasonCount}:</span>
+                <input type="number" class="form-input" placeholder="Qtd Episódios" min="1" value="1">
+                <button class="btn btn-danger btn-small clickable" onclick="this.parentElement.remove()"><i class="fas fa-trash"></i></button>
+            `;
+            container.appendChild(div);
+        }
+
+        function resetCustomForm() {
+            if(!document.getElementById('customName')) return;
+            document.getElementById('customName').value = '';
+            document.getElementById('customImageBase64').value = '';
+            document.getElementById('imagePreview').style.display = 'none';
+            document.getElementById('uploadPlaceholder').style.display = 'block';
+            document.getElementById('seasonInputsContainer').innerHTML = '';
+        }
+
+        function saveCustomShow() {
+            const name = document.getElementById('customName').value.trim();
+            const image = document.getElementById('customImageBase64').value || 'https://via.placeholder.com/210x295/18181b/8b5cf6?text=LDX';
+            const seasonInputs = document.getElementById('seasonInputsContainer').querySelectorAll('.season-input-row input');
+
+            if(!name) { showToast('O nome da série é obrigatório', 'error'); return; }
+
+            const episodes = [];
+            const watched = {};
+            
+            seasonInputs.forEach((input, index) => {
+                const count = parseInt(input.value) || 0;
+                for(let i = 1; i <= count; i++) {
+                    const epId = `custom_${Date.now()}_${index}_${i}`;
+                    episodes.push({ id: epId, url: null, name: `Episódio ${i}`, season: index + 1, number: i, runtime: 45 });
+                    watched[epId] = false;
+                }
+            });
+
+            if(episodes.length === 0) { showToast('Adicione pelo menos um episódio', 'error'); return; }
+
+            const newShow = {
+                id: `custom_${Date.now()}`,
+                name: name,
+                image: image,
+                episodes: episodes,
+                watched: watched,
+                addedAt: Date.now()
+            };
+
+            mySeries.push(newShow);
+            saveData();
+            updateStats();
+            sortLibrary(currentSort); 
+            renderMySeries();
+            closeSettings();
+            resetCustomForm();
+            showToast(`"${name}" criada com sucesso!`, 'success');
+        }
+
+        // --- Backup ---
+        function exportData() {
+            const dataStr = JSON.stringify(mySeries, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_views_ldx.json`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Backup exportado!', 'success');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedSeries = JSON.parse(e.target.result);
+                    if (Array.isArray(importedSeries)) {
+                        mySeries = importedSeries;
+                        saveData();
+                        updateStats();
+                        renderMySeries();
+                        showToast('Dados importados!', 'success');
+                        closeSettings();
+                    } else showToast('Formato inválido.', 'error');
+                } catch (err) { showToast('Erro ao ler arquivo.', 'error'); }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // --- Utilidades ---
+        function showToast(message, type = 'default') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-triangle' : 'fa-info-circle'}"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s ease reverse forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function updateStats() {
+            let eps = 0; let time = 0;
+            mySeries.forEach(show => {
+                const watchedIds = Object.keys(show.watched).filter(id => show.watched[id]);
+                eps += watchedIds.length;
+                show.episodes.forEach(ep => { if(show.watched[ep.id]) time += ep.runtime || 0; });
+            });
+            
+            let hours = Math.floor(time / 60);
+            let days = Math.floor(hours / 24);
+
+            const statSeries = document.getElementById('statSeries');
+            if(statSeries) statSeries.innerText = mySeries.length;
+            
+            const statEpisodes = document.getElementById('statEpisodes');
+            if(statEpisodes) statEpisodes.innerText = eps;
+            
+            const statTime = document.getElementById('statTime');
+            if(statTime) statTime.innerText = hours > 48 ? `${days}d` : `${hours}h`;
+        }
+
+        // --- Renderização ---
+        function renderMySeries() {
+            seriesGrid.innerHTML = '';
+            if (mySeries.length === 0) { emptyState.style.display = 'block'; return; }
+            emptyState.style.display = 'none';
+
+            mySeries.forEach((show, index) => {
+                const totalEpisodes = Object.keys(show.watched).length;
+                const watchedCount = Object.values(show.watched).filter(v => v).length;
+                const progressPercent = totalEpisodes > 0 ? Math.round((watchedCount / totalEpisodes) * 100) : 0;
+
+                const card = document.createElement('div');
+                card.className = 'card clickable';
+                card.dataset.id = show.id;
+                card.style.animationDelay = `${index * 0.05}s`;
+                
+                card.innerHTML = `
+                    <button class="card-delete" onclick="event.stopPropagation(); removeShow('${show.id}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                    <img src="${show.image}" class="card-image" alt="${show.name}" onerror="this.src='https://via.placeholder.com/210x295/18181b/8b5cf6?text=LDX'">
+                    <div class="card-overlay">
+                        <div class="card-title">${show.name}</div>
+                        <div class="card-meta">
+                            <span><i class="fas fa-check-circle" style="color: var(--success);"></i> ${watchedCount}/${totalEpisodes}</span>
+                            <span>${progressPercent}%</span>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-bar" style="width: ${progressPercent}%"></div>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => openModal(show);
+                seriesGrid.appendChild(card);
+            });
+        }
+
+        // --- Busca ---
+        let debounceTimer;
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(debounceTimer);
+            const query = e.target.value;
+            if (query.length < 2) { searchResults.style.display = 'none'; return; }
+
+            debounceTimer = setTimeout(async () => {
+                const res = await fetch(`https://api.tvmaze.com/search/shows?q=${query}`);
+                const data = await res.json();
+                
+                searchResults.innerHTML = '';
+                if(data.length > 0) searchResults.style.display = 'block';
+
+                data.forEach(item => {
+                    const show = item.show;
+                    if (!show.image) return;
+                    
+                    const div = document.createElement('div');
+                    div.className = 'search-result-item clickable';
+                    div.innerHTML = `
+                        <img src="${show.image.medium}" alt="${show.name}">
+                        <div>
+                            <div style="font-weight:600">${show.name}</div>
+                            <div style="font-size:0.8rem; color:var(--text-muted)">${show.premiered ? show.premiered.split('-')[0] : 'N/A'}</div>
+                        </div>
+                    `;
+                    div.onclick = () => addShow(show);
+                    searchResults.appendChild(div);
+                });
+            }, 400);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) searchResults.style.display = 'none';
+        });
+
+        // --- Gerenciamento de Dados ---
+        async function addShow(show) {
+            if (mySeries.find(s => s.id === show.id)) { showToast('Série já adicionada', 'error'); searchResults.style.display = 'none'; searchInput.value = ''; return; }
+
+            const res = await fetch(`https://api.tvmaze.com/shows/${show.id}/episodes`);
+            const episodes = await res.json();
+
+            const watchedState = {};
+            episodes.forEach(ep => watchedState[ep.id] = false);
+
+            const newShow = {
+                id: show.id,
+                name: show.name,
+                image: show.image.medium,
+                episodes: episodes,
+                watched: watchedState,
+                addedAt: Date.now()
+            };
+
+            mySeries.push(newShow);
+            saveData();
+            updateStats();
+            sortLibrary(currentSort);
+            renderMySeries();
+            
+            searchResults.style.display = 'none';
+            searchInput.value = '';
+            showToast(`"${show.name}" adicionada!`, 'success');
+        }
+
+        function removeShow(id) {
+            const show = mySeries.find(s => s.id === id);
+            mySeries = mySeries.filter(s => s.id !== id);
+            saveData();
+            updateStats();
+            renderMySeries();
+            showToast(`"${show.name}" removida.`, 'error');
+        }
+
+        function toggleEpisode(showId, epId) {
+            const show = mySeries.find(s => s.id === showId);
+            show.watched[epId] = !show.watched[epId];
+            saveData();
+            updateStats();
+            
+            const epElement = document.getElementById(`ep-${epId}`);
+            if(epElement) {
+                const isWatched = show.watched[epId];
+                const checkVis = epElement.querySelector('.checkbox-visual');
+                checkVis.classList.toggle('watched', isWatched);
+                epElement.classList.toggle('watched-row', isWatched);
+            }
+            renderMySeries();
+        }
+
+        function toggleSeason(showId, seasonNum, markAsWatched) {
+            const show = mySeries.find(s => s.id === showId);
+            show.episodes.forEach(ep => {
+                if (ep.season === seasonNum) show.watched[ep.id] = markAsWatched;
+            });
+            saveData();
+            updateStats();
+            populateEpisodes(show);
+            renderMySeries();
+        }
+
+        function saveData() { localStorage.setItem('ldxStreamDB', JSON.stringify(mySeries)); }
+
+        // --- Modals de Série ---
+        function openModal(show) {
+            document.getElementById('modalTitle').innerText = show.name;
+            populateEpisodes(show);
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function populateEpisodes(show) {
+            const listContainer = document.getElementById('episodesList');
+            listContainer.innerHTML = '';
+
+            const seasons = {};
+            show.episodes.forEach(ep => {
+                if (!seasons[ep.season]) seasons[ep.season] = [];
+                seasons[ep.season].push(ep);
+            });
+
+            for (const seasonNum in seasons) {
+                const seasonDiv = document.createElement('div');
+                seasonDiv.className = 'season-group';
+                
+                const allWatched = seasons[seasonNum].every(ep => show.watched[ep.id]);
+                
+                seasonDiv.innerHTML = `
+                    <div class="season-header">
+                        <h3 class="season-title">Temporada ${seasonNum}</h3>
+                        <button class="btn-season clickable" onclick="toggleSeason('${show.id}', ${seasonNum}, ${!allWatched})">
+                            ${allWatched ? 'Desmarcar Todos' : 'Marcar Todos'}
+                        </button>
+                    </div>
+                `;
+
+                seasons[seasonNum].forEach(ep => {
+                    const isWatched = show.watched[ep.id];
+                    const epDiv = document.createElement('div');
+                    epDiv.className = `episode-row clickable ${isWatched ? 'watched-row' : ''}`;
+                    epDiv.id = `ep-${ep.id}`;
+                    epDiv.onclick = () => toggleEpisode(show.id, ep.id);
+                    
+                    epDiv.innerHTML = `
+                        <div class="checkbox-visual ${isWatched ? 'watched' : ''}">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div class="episode-info">
+                            <div class="episode-name">${ep.name}</div>
+                            <div class="episode-number">Episódio ${ep.number} ${ep.runtime ? `• ${ep.runtime} min` : ''}</div>
+                        </div>
+                    `;
+                    seasonDiv.appendChild(epDiv);
+                });
+                listContainer.appendChild(seasonDiv);
+            }
+        }
+
+        function closeModal() { modal.classList.remove('active'); document.body.style.overflow = 'auto'; }
+        
+        window.onclick = function(event) {
+            if (event.target == modal) closeModal();
+            if (event.target == settingsModal) closeSettings();
+        }
+    </script>
+</body>
+</html>
